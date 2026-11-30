@@ -105,6 +105,27 @@ class EnvironmentProbeTests(unittest.TestCase):
         self.assertEqual(reporter.results[-1].status, 'blocked')
         self.assertIn('probe timed out', reporter.results[-1].reason)
 
+    def test_scoped_platform_checks_keep_each_blocking_reason_and_remedy(self):
+        import runpy
+        verify = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'verify'))
+        for dispatch, failed_probes in [
+            ('run_android', {'probe_jdk': ('java probe timed out', 'repair JDK'),
+                             'probe_android_sdk': ('SDK not configured', 'configure SDK')}),
+            ('run_ios', {'probe_xcode': ('xcodebuild probe exited 1', 'repair Xcode')}),
+        ]:
+            with self.subTest(dispatch=dispatch):
+                reporter = lib.Reporter()
+                run = verify[dispatch]
+                probes = {name: (lambda pair=pair: (False, *pair))
+                          for name, pair in failed_probes.items()}
+                with patch.dict(run.__globals__, probes), patch.object(reporter, 'run_cmd') as command:
+                    run(reporter)
+                command.assert_not_called()
+                self.assertEqual(reporter.aggregate_exit(), lib.EXIT_BLOCKED)
+                for detail, hint in failed_probes.values():
+                    self.assertIn(detail, reporter.results[0].reason)
+                    self.assertIn(hint, reporter.results[0].reason)
+
     def test_doctor_preserves_failure_detail_and_remedy(self):
         import runpy
         namespace = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'doctor'),

@@ -210,7 +210,7 @@ class Reporter:
             if stderr:
                 body += ("\n--- stderr ---\n" if stdout else "") + stderr
             log_path.write_text(body, encoding="utf-8")
-            result.details.setdefault("logFile", str(log_path.relative_to(output_dir)))
+            result.details.setdefault("logFile", log_path.relative_to(output_dir).as_posix())
         path = output_dir / f"verify-{mode}-{int(time.time())}.json"
         payload = {
             "mode": mode,
@@ -254,6 +254,10 @@ def _tail(stdout: str, stderr: str, limit: int = 1200) -> str:
 # ---------------------------------------------------------------------------
 
 PROBE_TIMEOUT_SECONDS = 15
+
+
+def probe_reason(detail: str, hint: str) -> str:
+    return "; ".join(filter(None, (detail, hint)))
 
 
 def _probe_command(cmd: list[str]) -> tuple[subprocess.CompletedProcess | None, str]:

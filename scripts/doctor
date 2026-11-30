@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from verify_lib import (  # noqa: E402
     ArgParser, EXIT_ARGS, EXIT_OK, REPO_ROOT, Reporter, probe_android_sdk, probe_jdk,
-    probe_model_assets, probe_python3, probe_xcode,
+    probe_model_assets, probe_python3, probe_reason, probe_xcode,
 )
 
 
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _mk(probe_id: str, ok: bool, detail: str, hint: str):
     from verify_lib import CheckResult
-    return CheckResult(probe_id, "pass" if ok else "blocked", detail if ok else "; ".join(part for part in (detail, hint) if part))
+    return CheckResult(probe_id, "pass" if ok else "blocked", detail if ok else probe_reason(detail, hint))
 
 
 def probe_ndk_cmake():

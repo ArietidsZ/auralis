@@ -128,11 +128,11 @@ class FailureEvidenceTests(unittest.TestCase):
             reporter.write_json(out, "scope-test")
             log = out / "logs" / "swift-core-build.log"
             self.assertTrue(log.is_file())
-            text = log.read_text()
+            text = log.read_text(encoding="utf-8")
             self.assertIn("OUT-error: boom", text)
             self.assertIn("WARN-noise", text)  # full stderr kept, untruncated
             self.assertGreater(len(text), 1200)  # beyond the inline tail limit
-            report = json.loads(next((out).glob("verify-scope-test-*.json")).read_text())
+            report = json.loads(next(out.glob("verify-scope-test-*.json")).read_text(encoding="utf-8"))
             entry = next(r for r in report["results"] if r["id"] == "swift-core-build")
             self.assertEqual(entry["details"]["logFile"], "logs/swift-core-build.log")
 

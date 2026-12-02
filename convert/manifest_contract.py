@@ -39,7 +39,7 @@ SCHEMA_VERSION_V2 = "2"
 CATALOG_SCHEMA_VERSION = "1"
 PACKAGE_IDS = ("asr", "mt", "tts")
 STATUSES = ("draft", "verified")
-BACKENDS = ("onnx", "gguf-llama-cpp")
+BACKENDS = ("onnx", "gguf-llama-cpp", "native-routing")
 CLASSIFICATIONS = ("model", "supportAsset")
 VERIFICATION_STATES = ("unverified", "bench-verified", "device-verified")
 PLATFORMS = ("android", "ios")
@@ -446,9 +446,90 @@ def validate_manifest_v2(data: Any) -> dict[str, Any]:
 
     _require(set(data.keys()) <= {
         "schemaVersion", "packageId", "version", "status", "source", "runtime",
-        "capabilities", "files", "roles",
-    }, E_BAD_VALUE, f"unknown top-level keys: {sorted(set(data.keys()) - {'schemaVersion', 'packageId', 'version', 'status', 'source', 'runtime', 'capabilities', 'files', 'roles'})}")
+        "capabilities", "files", "roles", "nativeInference",
+    }, E_BAD_VALUE, f"unknown top-level keys: {sorted(set(data.keys()) - {'schemaVersion', 'packageId', 'version', 'status', 'source', 'runtime', 'capabilities', 'files', 'roles', 'nativeInference'})}")
+    if "nativeInference" in data or runtime["backend"] == "native-routing":
+        validate_native_inference(data, all_paths)
     return data
+
+
+NATIVE_VARIANTS = {
+    "ios-mlx": ('ios', 'apple', 'mlx', 'metal'),
+    "ios-coreml-ane": ('ios', 'apple', 'coreml-mlpackage', 'fixed-shape-only'),
+    "android-qnn-htp": ('android', 'qualcomm', 'qnn-context-binary', 'htp'),
+    "android-neuropilot": ('android', 'mediatek', 'neuropilot-dla', 'apu'),
+    "android-gpu-fallback": ('android', 'android-arm64', 'gpu-runtime-bundle', 'opencl-or-vulkan'),
+}
+HYMT3_SAMPLING = {"temperature": 0.7, "topP": 0.6, "topK": 20, "repetitionPenalty": 1.05}
+HYMT3_ROLE = {"role": "user", "languageNames": "full", "chatTemplate": "chat_template.jinja",
+              "addGenerationPrompt": True}
+
+
+def validate_native_inference(manifest: dict, all_paths: set[str]) -> None:
+    """Draft Hy-MT3 planning data cannot activate a legacy or native runtime."""
+    runtime, source, caps = manifest["runtime"], manifest["source"], manifest["capabilities"]
+    _require(manifest["packageId"] == "mt" and manifest["status"] == "draft"
+             and runtime["backend"] == "native-routing" and runtime["apiContractVersion"] == "hymt3-1"
+             and source["repoId"] == source["upstreamModelId"] == "tencent/Hy-MT3-1.8B"
+             and source.get("revision") is not None
+             and source["licenseSource"] == "Apache-2.0 (LICENSE in upstream repository)"
+             and not {"archive", "transform", "build"}.intersection(source)
+             and caps["modes"] == ["translate"] and caps.get("languages") == []
+             and isinstance(caps.get("verification"), dict)
+             and all(state == "unverified" for state in caps["verification"].values()),
+             E_BAD_VALUE, "native Hy-MT3 requires a separate unverified draft package")
+    n = manifest.get("nativeInference")
+    _require(isinstance(n, dict) and set(n) == {"variants", "prompt", "sampling", "upstreamLanguages"},
+             E_BAD_VALUE, "nativeInference requires variants/prompt/sampling/upstreamLanguages")
+    _require(isinstance(n["variants"], list) and n["variants"], E_BAD_VALUE, "missing native variants")
+    target_platforms = {p["platform"] for p in runtime["targetPlatforms"]}
+    ids = set()
+    for variant in n["variants"]:
+        _require(isinstance(variant, dict) and set(variant) ==
+                 {"id", "platform", "chip", "format", "execution", "artifactPaths"},
+                 E_BAD_VALUE, "invalid native variant fields")
+        ident = variant["id"]
+        _require(isinstance(ident, str) and ident not in ids and ident in NATIVE_VARIANTS
+                 and tuple(variant[k] for k in ("platform", "chip", "format", "execution")) == NATIVE_VARIANTS[ident]
+                 and variant["platform"] in target_platforms,
+                 E_BAD_VALUE, "duplicate or mismatched native variant")
+        ids.add(ident)
+        paths = variant["artifactPaths"]
+        _require(isinstance(paths, list), E_BAD_VALUE, "artifactPaths must be an array")
+        seen_paths = set()
+        for path in paths:
+            _require(isinstance(path, str) and path in all_paths and path not in seen_paths,
+                     E_BAD_VALUE, "variant artifact must name a unique declared file")
+            seen_paths.add(path)
+    prompt = n["prompt"]
+    _require(isinstance(prompt, dict) and set(prompt) == set(HYMT3_ROLE) | {"englishPrefix", "chinesePrefix"}
+             and all(prompt[k] == v for k, v in HYMT3_ROLE.items())
+             and prompt["addGenerationPrompt"] is True, E_BAD_VALUE, "invalid Hy-MT3 prompt contract")
+    for name in ("englishPrefix", "chinesePrefix"):
+        value = prompt[name]
+        _require(isinstance(value, str) and value.count("{targetLanguage}") == 1 and value.endswith("\n"),
+                 E_BAD_VALUE, "prompt prefix requires one full-language placeholder and a trailing newline")
+    sampling = n["sampling"]
+    _require(sampling == HYMT3_SAMPLING and type(sampling["topK"]) is int,
+             E_BAD_VALUE, "invalid Hy-MT3 sampling defaults")
+    langs = n["upstreamLanguages"]
+    _require(isinstance(langs, dict) and len(langs) == 102, E_BAD_VALUE, "Hy-MT3 lists 102 upstream languages")
+    for code, names in langs.items():
+        _require(re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z]{2,4})?", code) and isinstance(names, dict)
+                 and set(names) == {"english", "chinese"}
+                 and all(isinstance(v, str) and v.strip() and v.strip() != code and v == v.strip()
+                         and "\n" not in v and "\r" not in v for v in names.values()),
+                 E_BAD_VALUE, "invalid upstream full language names")
+
+
+def hymt3_user_message(manifest: dict, text: str, target_language: str, *, chinese_instruction=False) -> dict:
+    """Build one user message; the platform tokenizer applies its upstream Jinja template."""
+    n = validate_manifest_v2(manifest).get("nativeInference")
+    if n is None or not text.strip() or target_language not in n["upstreamLanguages"]:
+        raise ContractError(E_BAD_VALUE, "Hy-MT3 prompt needs nonblank text and a known language identifier")
+    key = "chinese" if chinese_instruction else "english"
+    prefix = n["prompt"][key + "Prefix"]
+    return {"role": "user", "content": prefix.replace("{targetLanguage}", n["upstreamLanguages"][target_language][key]) + text}
 
 
 def load_manifest_v2(path: Path) -> dict[str, Any]:
@@ -735,6 +816,16 @@ def check_shared_dir(shared_dir: Path) -> list[str]:
         manifest = load_manifest_v2(manifest_path)
         _require(manifest["packageId"] == pkg_id, E_BAD_VALUE, f"{manifest_path}: packageId mismatch with index key {pkg_id!r}")
         checks.append(f"manifest valid ({manifest['status']}): {manifest_path}")
+    candidates = index.get("candidates", {})
+    _require(isinstance(candidates, dict), E_BAD_VALUE, "index.candidates must be an object")
+    for name, filename in candidates.items():
+        _require(name == "mt-hymt3" and filename == "mt-hymt3.json" and filename not in packages.values(),
+                 E_BAD_VALUE, "the native candidate must be separate from installed package manifests")
+        candidate_path = index_path.parent / filename
+        _require(candidate_path.is_file(), E_MISSING_REQUIRED, f"missing {candidate_path}")
+        candidate = load_manifest_v2(candidate_path)
+        _require(candidate.get("nativeInference") is not None, E_BAD_VALUE, "candidate requires nativeInference")
+        checks.append(f"native draft candidate valid: {candidate_path}")
     checks.append(f"index valid: {index_path}")
     return checks
 

@@ -154,7 +154,8 @@
         "backend": {
           "enum": [
             "onnx",
-            "gguf-llama-cpp"
+            "gguf-llama-cpp",
+            "native-routing"
           ],
           "description": "Execution backend this bundle is built for. Never inferred from file extension at runtime."
         },
@@ -353,6 +354,376 @@
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "nativeInference": {
+      "type": "object",
+      "required": [
+        "variants",
+        "prompt",
+        "sampling",
+        "upstreamLanguages"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "variants": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "platform",
+                  "chip",
+                  "format",
+                  "execution",
+                  "artifactPaths"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "ios-mlx"
+                  },
+                  "platform": {
+                    "const": "ios"
+                  },
+                  "chip": {
+                    "const": "apple"
+                  },
+                  "format": {
+                    "const": "mlx"
+                  },
+                  "execution": {
+                    "const": "metal"
+                  },
+                  "artifactPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "platform",
+                  "chip",
+                  "format",
+                  "execution",
+                  "artifactPaths"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "ios-coreml-ane"
+                  },
+                  "platform": {
+                    "const": "ios"
+                  },
+                  "chip": {
+                    "const": "apple"
+                  },
+                  "format": {
+                    "const": "coreml-mlpackage"
+                  },
+                  "execution": {
+                    "const": "fixed-shape-only"
+                  },
+                  "artifactPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "platform",
+                  "chip",
+                  "format",
+                  "execution",
+                  "artifactPaths"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "android-qnn-htp"
+                  },
+                  "platform": {
+                    "const": "android"
+                  },
+                  "chip": {
+                    "const": "qualcomm"
+                  },
+                  "format": {
+                    "const": "qnn-context-binary"
+                  },
+                  "execution": {
+                    "const": "htp"
+                  },
+                  "artifactPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "platform",
+                  "chip",
+                  "format",
+                  "execution",
+                  "artifactPaths"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "android-neuropilot"
+                  },
+                  "platform": {
+                    "const": "android"
+                  },
+                  "chip": {
+                    "const": "mediatek"
+                  },
+                  "format": {
+                    "const": "neuropilot-dla"
+                  },
+                  "execution": {
+                    "const": "apu"
+                  },
+                  "artifactPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "platform",
+                  "chip",
+                  "format",
+                  "execution",
+                  "artifactPaths"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "android-gpu-fallback"
+                  },
+                  "platform": {
+                    "const": "android"
+                  },
+                  "chip": {
+                    "const": "android-arm64"
+                  },
+                  "format": {
+                    "const": "gpu-runtime-bundle"
+                  },
+                  "execution": {
+                    "const": "opencl-or-vulkan"
+                  },
+                  "artifactPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "prompt": {
+          "type": "object",
+          "required": [
+            "role",
+            "languageNames",
+            "chatTemplate",
+            "addGenerationPrompt",
+            "englishPrefix",
+            "chinesePrefix"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "const": "user"
+            },
+            "languageNames": {
+              "const": "full"
+            },
+            "chatTemplate": {
+              "const": "chat_template.jinja"
+            },
+            "addGenerationPrompt": {
+              "const": true
+            },
+            "englishPrefix": {
+              "type": "string",
+              "pattern": "^(?:(?!\\{targetLanguage\\})[\\s\\S])*\\{targetLanguage\\}(?:(?!\\{targetLanguage\\})[\\s\\S])*\\n$"
+            },
+            "chinesePrefix": {
+              "type": "string",
+              "pattern": "^(?:(?!\\{targetLanguage\\})[\\s\\S])*\\{targetLanguage\\}(?:(?!\\{targetLanguage\\})[\\s\\S])*\\n$"
+            }
+          }
+        },
+        "sampling": {
+          "type": "object",
+          "required": [
+            "temperature",
+            "topP",
+            "topK",
+            "repetitionPenalty"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "temperature": {
+              "const": 0.7
+            },
+            "topP": {
+              "const": 0.6
+            },
+            "topK": {
+              "const": 20,
+              "type": "integer"
+            },
+            "repetitionPenalty": {
+              "const": 1.05
+            }
+          }
+        },
+        "upstreamLanguages": {
+          "type": "object",
+          "minProperties": 102,
+          "maxProperties": 102,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "english",
+              "chinese"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "english": {
+                "type": "string",
+                "minLength": 1
+              },
+              "chinese": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "nativeInference"
+        ]
+      },
+      "then": {
+        "properties": {
+          "packageId": {
+            "const": "mt"
+          },
+          "status": {
+            "const": "draft"
+          },
+          "source": {
+            "properties": {
+              "repoId": {
+                "const": "tencent/Hy-MT3-1.8B"
+              },
+              "upstreamModelId": {
+                "const": "tencent/Hy-MT3-1.8B"
+              },
+              "revision": {
+                "type": "string"
+              },
+              "licenseSource": {
+                "const": "Apache-2.0 (LICENSE in upstream repository)"
+              }
+            },
+            "required": [
+              "revision"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "archive"
+                  ]
+                },
+                {
+                  "required": [
+                    "transform"
+                  ]
+                },
+                {
+                  "required": [
+                    "build"
+                  ]
+                }
+              ]
+            }
+          },
+          "runtime": {
+            "properties": {
+              "backend": {
+                "const": "native-routing"
+              },
+              "apiContractVersion": {
+                "const": "hymt3-1"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "backend": {
+                "not": {
+                  "const": "native-routing"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

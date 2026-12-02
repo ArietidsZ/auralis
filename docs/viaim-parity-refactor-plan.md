@@ -1,6 +1,7 @@
 # Auralis 端侧离线方言传译路线图（v4.1）
 
 > **v0.1.0-preview.1 未完成下文一期目标。** 当前预览仍是 CPU 上的 `Hy-MT1.5` STQ 与 ONNX Runtime 草稿栈，尚未切换到各平台原生最优加速框架与 `Hy-MT3-1.8B`。本文为修订后的演进路线（保留原文件路径以维持历史链接兼容）。
+> `shared/model-manifests/mt-hymt3.json` 是独立草稿候选。平台选择器只规划可能的分发路径；没有 SDK 实现、验证通过的产物或自动切换。安装与运行仍走原有预览清单。
 
 - 日期：2026-12-02（**v4.1 · 各平台原生最优加速框架 + Hy-MT3-1.8B + 收敛定位**）
 - 适用分支：`main`
@@ -53,7 +54,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 模型家族 | **Hy-MT3-1.8B**（Apache-2.0，[arXiv:2611.27673](https://arxiv.org/abs/2611.27673)）；支持语言从 Hy-MT2 的 38 语扩至 **102 语**；真实场景误译样本降 **43%**、漏译/增译降 **74%**、指令错误降 **40%** |
+| 模型家族 | **Hy-MT3-1.8B**（Apache-2.0，[arXiv:2611.27673](https://arxiv.org/abs/2611.27673)）；支持语言从 Hy-MT2 的 38 语扩至 **102 语**；Table 3 的同规模对比：Hy-MT2-1.8B → Hy-MT3-1.8B，WildMTBench-202611 文本翻译得分 **76.91 → 84.45**。Table 5b 的误译、漏译/增译和指令错误分别下降 **43% / 74% / 40%**，比较的是两代 **30B-A3B**，不代表 1.8B 或端侧语音链路 |
 | 质量基线（论文 Table 8，TransRubric） | 1.8B 小模型对激进量化敏感；官方 `Q4_K_M` 相对 BF16 掉点很小：FLORES-200 33 语 **82.44 → 81.16**、低资源 **75.44 → 72.89**、WildMTBench **84.45 → 83.89**、HardMTBench **76.44 → 76.01**、IFMTBench **68.34 → 66.01** |
 | 各平台原生最优产物 | **iOS**：MLX 4-bit（约 **961 MiB**，如 `Hy-MT3-1.8B-MLX-4bit` 格式，直接从官方 `tencent/Hy-MT3-1.8B` 量化并固定校验和）；<br>**Android 骁龙**：Qualcomm QNN/Genie w4a16 编译图或 Adreno GPU 原生包（如已验证 SM8850 的 `litert-community/Hy-MT3-1.8B` / `MNN-OpenCL`）；<br>**Android 天玑**：NeuroPilot 编译图 / Mali GPU；<br>**Android 降级兼容**：官方 [`tencent/Hy-MT3-1.8B-GGUF`](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF) `Q4_K_M`（`1,286.0 MiB`）或通过自测的 imatrix 紧凑档 |
 | 提示词与采样契约 | 单轮 user prompt（无默认 system prompt，必须用语言全称而非语言码，原生 chat template 走 Jinja）；官方 1.8B 推荐 `temperature=0.7`、`top_p=0.6`、`top_k=20`、`repetition_penalty=1.05` |

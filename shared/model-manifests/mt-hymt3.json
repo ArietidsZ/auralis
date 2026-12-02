@@ -1,0 +1,514 @@
+{
+  "schemaVersion": "2",
+  "packageId": "mt",
+  "version": "3.0-draft",
+  "status": "draft",
+  "source": {
+    "repoId": "tencent/Hy-MT3-1.8B",
+    "revision": "3e6f986e50bc409f31168973183bf653b236174d",
+    "upstreamModelId": "tencent/Hy-MT3-1.8B",
+    "licenseSource": "Apache-2.0 (LICENSE in upstream repository)"
+  },
+  "runtime": {
+    "backend": "native-routing",
+    "apiContractVersion": "hymt3-1",
+    "runtimeRevision": null,
+    "targetPlatforms": [
+      {
+        "platform": "ios",
+        "minOsVersion": "17.0",
+        "abis": [
+          "arm64"
+        ]
+      },
+      {
+        "platform": "android",
+        "minSdk": 29,
+        "abis": [
+          "arm64-v8a"
+        ]
+      }
+    ],
+    "streaming": false
+  },
+  "capabilities": {
+    "modes": [
+      "translate"
+    ],
+    "languages": [],
+    "verification": {
+      "languages": "unverified",
+      "endToEnd": "unverified"
+    }
+  },
+  "files": [],
+  "roles": {},
+  "nativeInference": {
+    "variants": [
+      {
+        "id": "ios-mlx",
+        "platform": "ios",
+        "chip": "apple",
+        "format": "mlx",
+        "execution": "metal",
+        "artifactPaths": []
+      },
+      {
+        "id": "ios-coreml-ane",
+        "platform": "ios",
+        "chip": "apple",
+        "format": "coreml-mlpackage",
+        "execution": "fixed-shape-only",
+        "artifactPaths": []
+      },
+      {
+        "id": "android-qnn-htp",
+        "platform": "android",
+        "chip": "qualcomm",
+        "format": "qnn-context-binary",
+        "execution": "htp",
+        "artifactPaths": []
+      },
+      {
+        "id": "android-neuropilot",
+        "platform": "android",
+        "chip": "mediatek",
+        "format": "neuropilot-dla",
+        "execution": "apu",
+        "artifactPaths": []
+      },
+      {
+        "id": "android-gpu-fallback",
+        "platform": "android",
+        "chip": "android-arm64",
+        "format": "gpu-runtime-bundle",
+        "execution": "opencl-or-vulkan",
+        "artifactPaths": []
+      }
+    ],
+    "prompt": {
+      "role": "user",
+      "languageNames": "full",
+      "chatTemplate": "chat_template.jinja",
+      "addGenerationPrompt": true,
+      "englishPrefix": "Translate the following text into {targetLanguage}. Output only the translation:\n",
+      "chinesePrefix": "将以下文本翻译为{targetLanguage}，只输出译文：\n"
+    },
+    "sampling": {
+      "temperature": 0.7,
+      "topP": 0.6,
+      "topK": 20,
+      "repetitionPenalty": 1.05
+    },
+    "upstreamLanguages": {
+      "af": {
+        "english": "Afrikaans",
+        "chinese": "南非荷兰语"
+      },
+      "am": {
+        "english": "Amharic",
+        "chinese": "阿姆哈拉语"
+      },
+      "ar": {
+        "english": "Arabic",
+        "chinese": "阿拉伯语"
+      },
+      "as": {
+        "english": "Assamese",
+        "chinese": "阿萨姆语"
+      },
+      "az": {
+        "english": "Azerbaijani",
+        "chinese": "阿塞拜疆语"
+      },
+      "ba": {
+        "english": "Bashkir",
+        "chinese": "巴什基尔语"
+      },
+      "be": {
+        "english": "Belarusian",
+        "chinese": "白俄罗斯语"
+      },
+      "bg": {
+        "english": "Bulgarian",
+        "chinese": "保加利亚语"
+      },
+      "bn": {
+        "english": "Bengali",
+        "chinese": "孟加拉语"
+      },
+      "bo": {
+        "english": "Tibetan",
+        "chinese": "藏语"
+      },
+      "ca": {
+        "english": "Catalan",
+        "chinese": "加泰罗尼亚语"
+      },
+      "ceb": {
+        "english": "Cebuano",
+        "chinese": "宿务语"
+      },
+      "ckb": {
+        "english": "Central Kurdish",
+        "chinese": "中库尔德语"
+      },
+      "cs": {
+        "english": "Czech",
+        "chinese": "捷克语"
+      },
+      "cy": {
+        "english": "Welsh",
+        "chinese": "威尔士语"
+      },
+      "da": {
+        "english": "Danish",
+        "chinese": "丹麦语"
+      },
+      "de": {
+        "english": "German",
+        "chinese": "德语"
+      },
+      "el": {
+        "english": "Greek",
+        "chinese": "希腊语"
+      },
+      "en": {
+        "english": "English",
+        "chinese": "英语"
+      },
+      "eo": {
+        "english": "Esperanto",
+        "chinese": "世界语"
+      },
+      "es": {
+        "english": "Spanish",
+        "chinese": "西班牙语"
+      },
+      "et": {
+        "english": "Estonian",
+        "chinese": "爱沙尼亚语"
+      },
+      "eu": {
+        "english": "Basque",
+        "chinese": "巴斯克语"
+      },
+      "fa": {
+        "english": "Persian",
+        "chinese": "波斯语"
+      },
+      "fi": {
+        "english": "Finnish",
+        "chinese": "芬兰语"
+      },
+      "fr": {
+        "english": "French",
+        "chinese": "法语"
+      },
+      "ga": {
+        "english": "Irish",
+        "chinese": "爱尔兰语"
+      },
+      "gd": {
+        "english": "Scottish Gaelic",
+        "chinese": "苏格兰盖尔语"
+      },
+      "gl": {
+        "english": "Galician",
+        "chinese": "加利西亚语"
+      },
+      "gu": {
+        "english": "Gujarati",
+        "chinese": "古吉拉特语"
+      },
+      "he": {
+        "english": "Hebrew",
+        "chinese": "希伯来语"
+      },
+      "hi": {
+        "english": "Hindi",
+        "chinese": "印地语"
+      },
+      "hr": {
+        "english": "Croatian",
+        "chinese": "克罗地亚语"
+      },
+      "ht": {
+        "english": "Haitian Creole",
+        "chinese": "海地克里奥尔语"
+      },
+      "hu": {
+        "english": "Hungarian",
+        "chinese": "匈牙利语"
+      },
+      "hy": {
+        "english": "Armenian",
+        "chinese": "亚美尼亚语"
+      },
+      "id": {
+        "english": "Indonesian",
+        "chinese": "印尼语"
+      },
+      "is": {
+        "english": "Icelandic",
+        "chinese": "冰岛语"
+      },
+      "it": {
+        "english": "Italian",
+        "chinese": "意大利语"
+      },
+      "ja": {
+        "english": "Japanese",
+        "chinese": "日语"
+      },
+      "jv": {
+        "english": "Javanese",
+        "chinese": "爪哇语"
+      },
+      "ka": {
+        "english": "Georgian",
+        "chinese": "格鲁吉亚语"
+      },
+      "kk": {
+        "english": "Arabic Kazakh",
+        "chinese": "阿拉伯字母哈萨克语"
+      },
+      "kk-Cyrl": {
+        "english": "Cyrillic Kazakh",
+        "chinese": "西里尔哈萨克语"
+      },
+      "km": {
+        "english": "Khmer",
+        "chinese": "高棉语"
+      },
+      "kn": {
+        "english": "Kannada",
+        "chinese": "卡纳达语"
+      },
+      "ko": {
+        "english": "Korean",
+        "chinese": "韩语"
+      },
+      "ku": {
+        "english": "Kurdish",
+        "chinese": "库尔德语"
+      },
+      "ky": {
+        "english": "Kyrgyz",
+        "chinese": "吉尔吉斯语"
+      },
+      "lb": {
+        "english": "Luxembourgish",
+        "chinese": "卢森堡语"
+      },
+      "lo": {
+        "english": "Lao",
+        "chinese": "老挝语"
+      },
+      "lt": {
+        "english": "Lithuanian",
+        "chinese": "立陶宛语"
+      },
+      "lv": {
+        "english": "Latvian",
+        "chinese": "拉脱维亚语"
+      },
+      "mg": {
+        "english": "Malagasy",
+        "chinese": "马达加斯加语"
+      },
+      "mk": {
+        "english": "Macedonian",
+        "chinese": "马其顿语"
+      },
+      "ml": {
+        "english": "Malayalam",
+        "chinese": "马拉雅拉姆语"
+      },
+      "mn": {
+        "english": "Traditional Mongolian",
+        "chinese": "传统蒙古语"
+      },
+      "mn-Cyrl": {
+        "english": "Cyrillic Mongolian",
+        "chinese": "西里尔蒙古语"
+      },
+      "mr": {
+        "english": "Marathi",
+        "chinese": "马拉地语"
+      },
+      "ms": {
+        "english": "Malay",
+        "chinese": "马来语"
+      },
+      "mt": {
+        "english": "Maltese",
+        "chinese": "马耳他语"
+      },
+      "my": {
+        "english": "Burmese",
+        "chinese": "缅甸语"
+      },
+      "nb": {
+        "english": "Norwegian",
+        "chinese": "挪威语"
+      },
+      "ne": {
+        "english": "Nepali",
+        "chinese": "尼泊尔语"
+      },
+      "nl": {
+        "english": "Dutch",
+        "chinese": "荷兰语"
+      },
+      "nn": {
+        "english": "Norwegian Nynorsk",
+        "chinese": "新挪威语"
+      },
+      "or": {
+        "english": "Odia",
+        "chinese": "奥里亚语"
+      },
+      "pa": {
+        "english": "Punjabi",
+        "chinese": "旁遮普语"
+      },
+      "pl": {
+        "english": "Polish",
+        "chinese": "波兰语"
+      },
+      "ps": {
+        "english": "Pashto",
+        "chinese": "普什图语"
+      },
+      "pt": {
+        "english": "Portuguese",
+        "chinese": "葡萄牙语"
+      },
+      "ro": {
+        "english": "Romanian",
+        "chinese": "罗马尼亚语"
+      },
+      "ru": {
+        "english": "Russian",
+        "chinese": "俄语"
+      },
+      "sa": {
+        "english": "Sanskrit",
+        "chinese": "梵语"
+      },
+      "sd": {
+        "english": "Sindhi",
+        "chinese": "信德语"
+      },
+      "si": {
+        "english": "Sinhala",
+        "chinese": "僧伽罗语"
+      },
+      "sk": {
+        "english": "Slovak",
+        "chinese": "斯洛伐克语"
+      },
+      "sl": {
+        "english": "Slovenian",
+        "chinese": "斯洛文尼亚语"
+      },
+      "so": {
+        "english": "Somali",
+        "chinese": "索马里语"
+      },
+      "sq": {
+        "english": "Albanian",
+        "chinese": "阿尔巴尼亚语"
+      },
+      "sr": {
+        "english": "Serbian",
+        "chinese": "塞尔维亚语"
+      },
+      "su": {
+        "english": "Sundanese",
+        "chinese": "巽他语"
+      },
+      "sv": {
+        "english": "Swedish",
+        "chinese": "瑞典语"
+      },
+      "sw": {
+        "english": "Swahili",
+        "chinese": "斯瓦希里语"
+      },
+      "ta": {
+        "english": "Tamil",
+        "chinese": "泰米尔语"
+      },
+      "te": {
+        "english": "Telugu",
+        "chinese": "泰卢固语"
+      },
+      "tg": {
+        "english": "Tajik",
+        "chinese": "塔吉克语"
+      },
+      "th": {
+        "english": "Thai",
+        "chinese": "泰语"
+      },
+      "tk": {
+        "english": "Turkmen",
+        "chinese": "土库曼语"
+      },
+      "tl": {
+        "english": "Filipino",
+        "chinese": "菲律宾语"
+      },
+      "tr": {
+        "english": "Turkish",
+        "chinese": "土耳其语"
+      },
+      "tt": {
+        "english": "Tatar",
+        "chinese": "鞑靼语"
+      },
+      "ug": {
+        "english": "Uyghur",
+        "chinese": "维吾尔语"
+      },
+      "uk": {
+        "english": "Ukrainian",
+        "chinese": "乌克兰语"
+      },
+      "ur": {
+        "english": "Urdu",
+        "chinese": "乌尔都语"
+      },
+      "uz": {
+        "english": "Uzbek",
+        "chinese": "乌兹别克语"
+      },
+      "vi": {
+        "english": "Vietnamese",
+        "chinese": "越南语"
+      },
+      "war": {
+        "english": "Waray",
+        "chinese": "瓦瑞语"
+      },
+      "yi": {
+        "english": "Yiddish",
+        "chinese": "意第绪语"
+      },
+      "yue": {
+        "english": "Cantonese",
+        "chinese": "粤语"
+      },
+      "zh": {
+        "english": "Chinese",
+        "chinese": "中文"
+      },
+      "zh-TR": {
+        "english": "Traditional Chinese",
+        "chinese": "繁体中文"
+      }
+    }
+  }
+}

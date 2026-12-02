@@ -68,6 +68,7 @@ enum PackageVerifier {
         var apiContractVersion: String = "1"
         var buildRecipeId: String? = nil
         var buildProvenancePath: String? = nil
+        var nativeInference: HyMt3Contract? = nil
         let modes: [String]
         let files: [FileEntry]
         let roles: [String: String]
@@ -87,14 +88,14 @@ enum PackageVerifier {
     // Normative constants (convert/manifest_contract.py).
     private static let packageIds: Set<String> = ["asr", "mt", "tts"]
     private static let statuses: Set<String> = ["draft", "verified"]
-    private static let backends: Set<String> = ["onnx", "gguf-llama-cpp"]
+    private static let backends: Set<String> = ["onnx", "gguf-llama-cpp", "native-routing"]
     private static let classifications: Set<String> = ["model", "supportAsset"]
     private static let modes: Set<String> = ["transcribe", "translate", "synthesize", "clone"]
     private static let verificationStates: Set<String> = ["unverified", "bench-verified", "device-verified"]
     private static let platforms: Set<String> = ["android", "ios"]
     private static let topLevelKeys: Set<String> = [
         "schemaVersion", "packageId", "version", "status", "source", "runtime",
-        "capabilities", "files", "roles",
+        "capabilities", "files", "roles", "nativeInference",
     ]
     private static let fileKeys: Set<String> = ["path", "sizeBytes", "sha256", "classification", "externalData"]
 
@@ -193,8 +194,10 @@ enum PackageVerifier {
         guard let dict = obj as? [String: Any] else {
             try ManifestError.fail("manifest must be a JSON object")
         }
-        try validate(dict, packageId: packageId)
-        return manifest(from: dict)
+        let native = try validate(dict, packageId: packageId)
+        var manifest = manifest(from: dict)
+        manifest.nativeInference = native
+        return manifest
     }
 
     private static func manifest(from d: [String: Any]) -> Manifest {
@@ -229,7 +232,8 @@ enum PackageVerifier {
 
     // MARK: - Strict validation (mirror of validate_manifest_v2)
 
-    static func validate(_ d: [String: Any], packageId expectedId: String? = nil) throws {
+    @discardableResult
+    static func validate(_ d: [String: Any], packageId expectedId: String? = nil) throws -> HyMt3Contract? {
         let unknownTop = Set(d.keys).subtracting(topLevelKeys)
         if !unknownTop.isEmpty {
             try ManifestError.fail("unknown top-level keys (v2 uses one field system): \(unknownTop.sorted())")
@@ -461,6 +465,7 @@ enum PackageVerifier {
         if source["transform"] != nil {
             try validateTransform(source, manifest: d)
         }
+        return try HyMt3Contract.parse(d, filePaths: seenPaths)
     }
 
     // MARK: - Path rules (mirror of validate_rel_path)

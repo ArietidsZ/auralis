@@ -34,7 +34,7 @@ Developer Preview：原生客户端、源码构建、主机/模拟器检查。�
 | TTS 整数量化 / 仅 CP 的 BF16 | 未通过既定音色门，默认保留 FP32。 |
 | 已测试的 CoreML code predictor | 比 CPU 更慢，并有数值差异，未进入默认配置。 |
 | TTS API2（统一 talker、ICL encoder、流式 vocoder） | 已作为默认 draft 清单；主机与模拟器工程检查，保留 API1 兼容。 |
-| GPU / Hy-MT3 路线图 | 待完成。见[修订后路线图](docs/viaim-parity-refactor-plan.md)（已从 Hy-MT2 升级至上游标准 GPU 运行时上的 Hy-MT3-1.8B，定位收敛为面对面离线方言互译 + 声音克隆）；本预览仍为草稿态 Hy-MT1.5 CPU 产物。 |
+| 各平台原生加速 / Hy-MT3 路线图 | 待完成。见[修订后路线图](docs/viaim-parity-refactor-plan.md)（不以通用性牺牲效率：iOS 走 MLX Swift + CoreML ANE，Android 骁龙走 QNN/Hexagon HTP + Genie/Adreno GPU，天玑走 NeuroPilot，MT 升级至 Hy-MT3-1.8B，定位收敛为面对面离线方言互译 + 声音克隆）；本预览仍为草稿态 Hy-MT1.5 CPU 产物。 |
 
 模型权重单独获取。TTS API2 从官方 checkpoint 构建后，用 `fetch_model.py --package tts --dest DEST --local-source LOCAL_SOURCE` 导入；清单不会为派生 ONNX 图伪造上游下载地址。
 

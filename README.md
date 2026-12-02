@@ -34,7 +34,7 @@ Developer Preview: native clients, source builds, and host/emulator checks. Prov
 | TTS integer quantization / CP-only BF16 | Failed the declared voice-quality gates; FP32 remains the default. |
 | Tested CoreML code-predictor configuration | Slower than CPU, with numerical differences; excluded from defaults. |
 | TTS API2 (unified talker, ICL encoder, streaming vocoder) | Default draft manifest; host and emulator engineering checks. API1 remains supported. |
-| GPU / Hy-MT2 roadmap | Pending. See the [earlier roadmap](docs/viaim-parity-refactor-plan.md); this preview does not complete those phase-one targets. |
+| GPU / Hy-MT3 roadmap | Pending. See the [revised roadmap](docs/viaim-parity-refactor-plan.md) (upgraded from Hy-MT2 to Hy-MT3-1.8B on upstream GPU runtimes, narrowed to face-to-face offline dialect S2S + voice cloning); this preview remains on draft Hy-MT1.5 CPU artifacts. |
 
 Model weights are provisioned separately through the pinned manifests. TTS API2 is built from the official checkpoint, then imported with `fetch_model.py --package tts --dest DEST --local-source LOCAL_SOURCE`; it is not a download at a fictional upstream ONNX path.
 

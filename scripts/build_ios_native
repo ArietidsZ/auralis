@@ -17,6 +17,11 @@ OUT = ROOT / ".build/ios-native"
 BUILD = CACHE / "ios/native-build"
 SHERPA_SHA = "917bed95c8e5c7c18aa4d69fea42e9ef8ef0a60e"
 LLAMA_SHA = "1e411d8f5a1e23525fa3265dfb4bd76265465397"
+ORT_ARCHIVE_NAME = "pod-archive-onnxruntime-c-1.24.2.zip"
+ORT_ARCHIVE_URLS = (
+    f"https://download.onnxruntime.ai/{ORT_ARCHIVE_NAME}",
+    f"https://github.com/ArietidsZ/onnxruntime-swift-package-manager/releases/download/1.24.2/{ORT_ARCHIVE_NAME}",
+)
 ORT_SHA256 = "f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54"
 JOBS = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", "4")
 
@@ -25,6 +30,45 @@ def run(*args: object, **kwargs: object) -> str:
     command = [str(arg) for arg in args]
     print("+", " ".join(command), flush=True)
     return subprocess.run(command, check=True, text=True, **kwargs).stdout or ""
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def download_ort_archive(archive: Path, urls: tuple[str, ...] = ORT_ARCHIVE_URLS) -> None:
+    """Download the pinned ORT archive, falling back to the SHA-256-verified mirror on failure."""
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    part = archive.with_suffix(".part")
+    last_error: subprocess.CalledProcessError | None = None
+    for index, url in enumerate(urls):
+        part.unlink(missing_ok=True)
+        try:
+            run("curl", "--fail", "--location", "--connect-timeout", "30", "--retry", "3", url,
+                "--output", part)
+        except subprocess.CalledProcessError as error:
+            part.unlink(missing_ok=True)
+            last_error = error
+            if index + 1 < len(urls):
+                print(
+                    f"WARNING: ORT archive download failed from {url} (exit {error.returncode}); "
+                    f"falling back to {urls[index + 1]}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+            continue
+        if sha256_file(part) != ORT_SHA256:
+            part.unlink(missing_ok=True)
+            raise RuntimeError(f"ORT checksum mismatch from {url}")
+        part.replace(archive)
+        return
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("No ORT archive URLs configured")
 
 
 def checkout(path: Path, url: str, revision: str, fetch_ref: str) -> None:
@@ -62,16 +106,10 @@ def main() -> int:
         raise RuntimeError("Vendored sherpa C API header differs from the pinned source")
 
     # Identical artifact and checksum to onnxruntime SwiftPM 1.24.2.
-    archive = CACHE / "ios/pod-archive-onnxruntime-c-1.24.2.zip"
+    archive = CACHE / "ios" / ORT_ARCHIVE_NAME
     if not archive.exists():
-        run("curl", "--fail", "--location", "--retry", "3", "https://download.onnxruntime.ai/" + archive.name,
-            "--output", archive.with_suffix(".part"))
-        archive.with_suffix(".part").replace(archive)
-    digest = hashlib.sha256()
-    with archive.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    if digest.hexdigest() != ORT_SHA256:
+        download_ort_archive(archive)
+    if sha256_file(archive) != ORT_SHA256:
         raise RuntimeError(f"ORT checksum mismatch: {archive}")
     ort_root = BUILD / "ort-1.24.2"
     if not ort_root.exists():

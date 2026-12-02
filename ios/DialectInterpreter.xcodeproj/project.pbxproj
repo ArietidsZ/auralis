@@ -527,7 +527,7 @@
 
 		B0000010 /* XCRemoteSwiftPackageReference "onnxruntime-swift-package-manager" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/microsoft/onnxruntime-swift-package-manager";
+			repositoryURL = "https://github.com/ArietidsZ/onnxruntime-swift-package-manager";
 			requirement = {
 				kind = exactVersion;
 				version = 1.24.2;

@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from verify_lib import (  # noqa: E402
     ArgParser, CONTRACT_TOOL, EXIT_ARGS, EXIT_OK, REPO_ROOT, Reporter, CheckResult,
-    probe_android_sdk, probe_jdk, probe_python3, probe_xcode,
+    probe_android_sdk, probe_jdk, probe_python3, probe_reason, probe_xcode,
 )
 
 
@@ -63,13 +63,10 @@ def run_python_light(reporter: Reporter) -> None:
 
 
 def run_android(reporter: Reporter) -> None:
-    java_ok, _, _ = probe_jdk()
-    sdk_ok, _, _ = probe_android_sdk()
-    if not java_ok or not sdk_ok:
-        missing = "JDK 17+" if not java_ok else "Android SDK (Platform 35, Build-Tools)"
+    blockers = [probe_reason(detail, hint) for ok, detail, hint in (probe_jdk(), probe_android_sdk()) if not ok]
+    if blockers:
         reporter.add(CheckResult(
-            "android-gradle", "blocked",
-            f"missing {missing}; run scripts/doctor for fix commands",
+            "android-gradle", "blocked", "; ".join(blockers),
             command="cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain",
         ))
         return
@@ -112,15 +109,14 @@ def run_swift_core(reporter: Reporter) -> None:
 
 
 def run_ios(reporter: Reporter) -> None:
-    xcode_ok, _, _ = probe_xcode()
+    xcode_ok, detail, hint = probe_xcode()
     project = REPO_ROOT / "ios" / "DialectInterpreter.xcodeproj"
     if not project.is_dir():
         reporter.add(CheckResult("ios-xcodebuild", "fail", f"missing {project}"))
         return
     if not xcode_ok:
         reporter.add(CheckResult(
-            "ios-xcodebuild", "blocked",
-            "full Xcode (iphonesimulator SDK) not available; install Xcode then sudo xcode-select -s /Applications/Xcode.app",
+            "ios-xcodebuild", "blocked", probe_reason(detail, hint),
             command=("xcodebuild -project ios/DialectInterpreter.xcodeproj -scheme DialectInterpreter "
                      "-destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build"),
         ))
@@ -136,14 +132,10 @@ def run_ios(reporter: Reporter) -> None:
         return
     # Unit tests need a concrete simulator; choose one via `--json` output
     # (UDID) instead of parsing text or guessing device names.
-    import subprocess as _sp
-    from verify_lib import pick_ios_simulator
-    devices = _sp.run(["xcrun", "simctl", "list", "devices", "available", "--json"],
-                      capture_output=True, text=True).stdout
-    udid = pick_ios_simulator(devices)
-    if not udid:
-        reporter.add(CheckResult("ios-swift-tests", "blocked",
-                                 "no available iPhone simulator found on this machine"))
+    from verify_lib import probe_ios_simulator
+    simulator_ok, udid, hint = probe_ios_simulator()
+    if not simulator_ok:
+        reporter.add(CheckResult("ios-swift-tests", "blocked", probe_reason(udid, hint)))
         return
     destination = f"platform=iOS Simulator,id={udid}"
     reporter.run_cmd(
@@ -218,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         for probe_id, probe in (("probe-python3", probe_python3), ("probe-jdk17", probe_jdk),
                                 ("probe-android-sdk", probe_android_sdk), ("probe-xcode-full", probe_xcode)):
             ok, detail, hint = probe()
-            reporter.add(CheckResult(probe_id, "pass" if ok else "blocked", detail if ok else (hint or detail)))
+            reporter.add(CheckResult(probe_id, "pass" if ok else "blocked", detail if ok else probe_reason(detail, hint)))
         run_swift_core(reporter)
         run_android(reporter)
         run_ios(reporter)

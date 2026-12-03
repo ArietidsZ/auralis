@@ -4,5 +4,8 @@
     "asr": "asr.json",
     "mt": "mt.json",
     "tts": "tts.json"
+  },
+  "candidates": {
+    "mt-hymt3": "mt-hymt3.json"
   }
 }

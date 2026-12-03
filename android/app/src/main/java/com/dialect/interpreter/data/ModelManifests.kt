@@ -30,7 +30,7 @@ object ModelManifests {
     private val STATUSES = listOf("draft", "verified")
     private val CLASSIFICATIONS = listOf("model", "supportAsset")
     private val PLATFORMS = listOf("android", "ios")
-    private val BACKENDS = listOf("onnx", "gguf-llama-cpp")
+    private val BACKENDS = listOf("onnx", "gguf-llama-cpp", "native-routing")
     private val MODES = listOf("transcribe", "translate", "synthesize", "clone")
     private val VERIFICATION_STATES = listOf("unverified", "bench-verified", "device-verified")
     private val HEX64 = Regex("^[0-9a-f]{64}$")
@@ -38,7 +38,7 @@ object ModelManifests {
     private val PLACEHOLDER_VERSION = Regex("(placeholder|todo|tbd)", RegexOption.IGNORE_CASE)
     private val ALLOWED_TOP_KEYS = setOf(
         "schemaVersion", "packageId", "version", "status", "source", "runtime",
-        "capabilities", "files", "roles",
+        "capabilities", "files", "roles", "nativeInference",
     )
     private val ALLOWED_FILE_KEYS = setOf("path", "sizeBytes", "sha256", "classification", "externalData")
 
@@ -69,6 +69,7 @@ object ModelManifests {
         val apiContractVersion: String = "1",
         val buildRecipeId: String? = null,
         val buildProvenancePath: String? = null,
+        val nativeInference: HyMt3Contract? = null,
     ) {
         val isVerified: Boolean get() = status == Status.VERIFIED
     }
@@ -419,6 +420,9 @@ object ModelManifests {
             apiContractVersion = runtime.string("apiContractVersion")!!,
             buildRecipeId = source.obj("build")?.string("recipeId"),
             buildProvenancePath = source.obj("build")?.string("provenancePath"),
+            nativeInference = if ("nativeInference" in root || runtime.string("backend") == "native-routing") {
+                HyMt3Contract.parse(root, source, runtime, caps, seen.toSet())
+            } else null,
         )
     }
 

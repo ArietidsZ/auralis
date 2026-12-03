@@ -220,6 +220,9 @@ def write_json(path: Path, data: dict) -> None:
 
 
 def install(manifest: dict, root: Path, local_source: Path | None, local_archive: Path | None = None) -> int:
+    if manifest["runtime"]["backend"] == "native-routing":
+        print("native-routing drafts are not installable", file=sys.stderr)
+        return 2
     if manifest["source"].get("build") and local_source is None and not manifest["source"].get("archive"):
         print("compiled model package requires --local-source or a pinned prebuilt archive; "
               "build it with the repository's audited package tool", file=sys.stderr)

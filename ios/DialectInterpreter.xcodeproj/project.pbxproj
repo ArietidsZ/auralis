@@ -61,6 +61,7 @@
 				"$(SRCROOT)/../shared/dialect-catalog/catalog.json",
 				"$(SRCROOT)/../shared/model-manifests/asr.json",
 				"$(SRCROOT)/../shared/model-manifests/mt.json",
+				"$(SRCROOT)/../shared/model-manifests/mt-hymt3.json",
 				"$(SRCROOT)/../shared/model-manifests/tts.json",
 				"$(SRCROOT)/../shared/model-manifests/index.json",
 			);
@@ -70,6 +71,7 @@
 				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/dialect-catalog/catalog.json",
 				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/model-manifests/asr.json",
 				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/model-manifests/mt.json",
+				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/model-manifests/mt-hymt3.json",
 				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/model-manifests/tts.json",
 				"$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/shared/model-manifests/index.json",
 			);
